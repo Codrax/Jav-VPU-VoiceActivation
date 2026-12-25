@@ -99,3 +99,5 @@ was really addressed to Jav, and whether the speaker is the owner, is the VPU's 
 - Audio goes to the VPU on request over the socket (not streamed continuously).
 - Two apps can't share the Android mic well, so this module stays the mic owner and the VPU gets audio from it.
 - Config on desktop: `va-config.json` (gitignored); the debug UI's Apply writes it. Android: SharedPreferences.
+- `android-host/` (Android library): the engine holder and platform pieces, used by app-android and by the Javy app (`../Jav-Javy`). Group id `jav.va`.
+- `disabledWakeWords`: trained wake words the owner switched off (Javy's Customize page).

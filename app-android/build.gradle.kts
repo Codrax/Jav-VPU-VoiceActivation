@@ -30,8 +30,6 @@ android {
 
     buildFeatures { resValues = true }
 
-    // Models are shared with the desktop build: ../models is packaged as assets.
-    sourceSets.getByName("main").assets.directories.add(rootProject.file("models").absolutePath)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -46,7 +44,7 @@ android {
 kotlin { jvmToolchain(21) }
 
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":android-host"))
     implementation(libs.androidx.core)
     implementation(libs.coroutines.android)
     // Release builds ship without Compose or the debug UI.
