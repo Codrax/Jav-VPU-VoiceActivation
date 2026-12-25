@@ -2,10 +2,24 @@
 
 All JSON, UTF-8. Times are Unix epoch milliseconds.
 
-## Events: voice activation → VPU
+## One WebSocket, opened by voice activation
 
-`POST {vpuEventUrl}` (default `http://127.0.0.1:7710/vpu/events`), `Content-Type: application/json`,
-optional `Authorization: Bearer {vpuAuthToken}`. Any 2xx = delivered. `wake` is retried once.
+Voice activation connects to the VPU at `{vpuUrl}` (default `ws://127.0.0.1:7710/va`) and keeps the socket open,
+reconnecting with backoff. Everything goes over it; voice activation has no port of its own any more (7701 is gone).
+
+| direction | message |
+|---|---|
+| VA → VPU | `{"type":"hello","deviceId":"…"}` right after connecting |
+| VA → VPU | `{"type":"event","payload":{…event below…}}` for every session change, in order |
+| VPU → VA | `{"type":"audio","id":7,"ms":20000}`: the last `ms` of audio (≤ `recentAudioSeconds`) |
+| VA → VPU | binary reply: 8 bytes `id` (big-endian) + 16-bit little-endian PCM, 16 kHz mono, ending when VA answered |
+| VPU → VA | `{"type":"extend","ms":30000}` keep the session open at least this long (≤ `maxExtendMs`); from the brain |
+| VPU → VA | `{"type":"end"}` close the session now; `{"type":"wake"}` open one without the wake word |
+
+Events queued while the VPU is away are sent on reconnect (the newest 64). Audio still only lives in RAM and only
+goes to the VPU that asks for it.
+
+Event payload:
 
 ```json
 {
@@ -18,7 +32,6 @@ optional `Authorization: Bearer {vpuAuthToken}`. Any 2xx = delivered. `wake` is 
   "keyword": "jav",
   "score": 0.97,
   "rewake": false,
-  "controlUrl": "http://127.0.0.1:7701",
   "recentAudioMs": 20000
 }
 ```
@@ -33,30 +46,8 @@ optional `Authorization: Bearer {vpuAuthToken}`. Any 2xx = delivered. `wake` is 
 
 States: `LISTENING` (asleep), `ACTIVE` (user talking), `CONTINUATION` (silent, still open for follow-ups).
 
-## Control API: VPU / brain → voice activation
-
-Base `http://{controlHost}:{controlPort}` (default `127.0.0.1:7701`). If `controlToken` is set, every
-route except `/health` needs `Authorization: Bearer {controlToken}`.
-
-| method & path | what | response |
-|---|---|---|
-| `GET /health` | liveness | `ok` |
-| `GET /status` | current state | Status |
-| `POST /session/wake` | open a session without the wake word | Status |
-| `POST /session/extend?ms=30000` (or body `{"ms":30000}`) | keep the session open at least this long from now (capped at `maxExtendMs`). Brain calls it while thinking/speaking | Status; **409** if no session |
-| `POST /session/end` | close the session now | Status |
-| `GET /audio/recent?ms=20000` | last N ms of audio (≤ `recentAudioSeconds`), WAV 16 kHz mono s16 | `audio/wav` |
-
-Status:
-```json
-{"module":"jav-vpu-voiceactivation","version":"0.1.0","deviceId":"…","running":true,
- "state":"CONTINUATION","sessionId":"…","keyword":"jav","now":…,"sessionStartedAt":…,
- "lastSpeechAt":…,"continuationDeadline":…,"extendedUntil":…,"wakeModels":["jav"],"vad":"Silero VAD v5"}
-```
-Null fields are omitted.
-
 ## Typical flow
-1. `wake` arrives → VPU immediately `GET /audio/recent?ms=…` for the speech before and including the wake word.
-2. VPU transcribes, decides whether it was addressed to Jav and by whom, and hands it to the brain.
-3. Brain needs time → `POST /session/extend?ms=…`. Done and not expecting a reply → `POST /session/end`.
+1. `wake` arrives → the VPU asks for the audio (`{"type":"audio"}`) for the speech before and including the wake word.
+2. VPU transcribes and pushes it to the brain (its own WebSocket, Jav-Brain/PROTOCOL.md).
+3. Brain needs time → `extend`; the owner closed the conversation → `end`. Both travel brain → VPU → VA.
 4. Otherwise `speech_end` → up to 60 s of continuation → `sleep` (TIMEOUT).

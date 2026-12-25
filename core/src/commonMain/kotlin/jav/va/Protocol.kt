@@ -11,7 +11,7 @@ val VaJson = Json {
     prettyPrint = false
 }
 
-/** POSTed to [VaConfig.vpuEventUrl] for every session change. */
+/** Sent to the VPU over its WebSocket ([VaConfig.vpuUrl]) for every session change. */
 @Serializable
 data class VaEventPayload(
     /** wake | speech_end | speech_resume | extended | sleep */
@@ -27,9 +27,7 @@ data class VaEventPayload(
     val continuationDeadline: Long? = null,
     val extendedUntil: Long? = null,
     val reason: SleepReason? = null,
-    /** Where the VPU / brain can reach this module's control API. */
-    val controlUrl: String? = null,
-    /** How many ms of audio before `timestamp` are available from GET /audio/recent. */
+    /** How many ms of audio before `timestamp` the VPU can ask for. */
     val recentAudioMs: Long? = null,
 )
 
@@ -51,7 +49,5 @@ data class StatusDto(
     val vad: String,
 )
 
-@Serializable
-data class ExtendRequest(val ms: Long)
 
 const val VERSION = "0.1.0"

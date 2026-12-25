@@ -11,16 +11,9 @@ data class VaConfig(
     /** Identifies this device in events sent to the VPU. Empty = filled in by the host (hostname / model). */
     val deviceId: String = "",
 
-    /** The VPU endpoint that receives wake/sleep events (HTTP POST, JSON). Empty = events are only logged. */
-    val vpuEventUrl: String = "http://127.0.0.1:7710/vpu/events",
-    /** Optional bearer token sent with events to the VPU. */
-    val vpuAuthToken: String = "",
-
-    /** Control API bind address. Keep 127.0.0.1 unless the VPU / brain runs on another machine. */
-    val controlHost: String = "127.0.0.1",
-    val controlPort: Int = 7701,
-    /** If non-empty, the control API requires `Authorization: Bearer <token>` (except /health). */
-    val controlToken: String = "",
+    /** The VPU's WebSocket. Voice activation connects and keeps it open: events out, audio on request, the brain's
+     *  session commands (extend / end) back. Empty = events are only logged. */
+    val vpuUrl: String = "ws://127.0.0.1:7710/va",
 
     /** Default wake-word score threshold (0..1). */
     val wakeThreshold: Float = 0.5f,
@@ -37,10 +30,10 @@ data class VaConfig(
     val continuationWindowMs: Long = 60_000,
     /** Hard cap on a session (e.g. a TV keeps the VAD busy) unless the brain extends it. */
     val maxSessionMs: Long = 5 * 60_000,
-    /** Largest single extension the control API accepts. */
+    /** Largest single extension the brain can ask for (through the VPU). */
     val maxExtendMs: Long = 10 * 60_000,
 
-    /** How much recent audio is kept in memory for the VPU (pre-roll before the wake word). */
+    /** How much recent audio is kept in memory for the VPU to ask for (pre-roll before the wake word). */
     val recentAudioSeconds: Int = 20,
 ) {
     fun thresholdFor(label: String): Float = wakeThresholds[label] ?: wakeThreshold

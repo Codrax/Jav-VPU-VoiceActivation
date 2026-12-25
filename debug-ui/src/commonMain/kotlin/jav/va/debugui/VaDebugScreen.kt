@@ -83,6 +83,7 @@ fun VaDebugScreen(
     val snap by engine.snapshot.collectAsState()
     val log by engine.log.collectAsState()
     val config by engine.config.collectAsState()
+    val vpuOn by engine.vpu.connected.collectAsState()
     val scope = rememberCoroutineScope()
 
     MaterialTheme(colorScheme = darkColorScheme()) {
@@ -100,7 +101,7 @@ fun VaDebugScreen(
                             hostActions = hostActions,
                         )
                     }
-                    item { StatsCard(snap, config) }
+                    item { StatsCard(snap, config, vpuOn) }
                 },
                 settings = {
                     item {
@@ -255,7 +256,7 @@ private fun Controls(onWake: () -> Unit, onExtend: (Long) -> Unit, onEnd: () -> 
 }
 
 @Composable
-private fun StatsCard(s: EngineSnapshot, cfg: VaConfig) {
+private fun StatsCard(s: EngineSnapshot, cfg: VaConfig, vpuOn: Boolean) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             val lines = listOf(
@@ -264,8 +265,7 @@ private fun StatsCard(s: EngineSnapshot, cfg: VaConfig) {
                 "vad" to s.vadInfo,
                 "frames" to "${s.frames} · ${s.frameMs.fmt(1)} ms/frame (peak ${s.maxFrameMs.fmt(1)}, budget 80)",
                 "wakes" to "${s.wakeCount}",
-                "→ VPU" to "${cfg.vpuEventUrl.ifBlank { "(disabled)" }} · ok ${s.eventsSent} · failed ${s.eventsFailed}",
-                "control" to "http://${cfg.controlHost}:${cfg.controlPort}${if (cfg.controlToken.isNotEmpty()) " (token)" else ""}",
+                "→ VPU" to (if (vpuOn) "connected" else "not connected") + " · ${cfg.vpuUrl.ifBlank { "(off)" }} · sent ${s.eventsSent}",
             )
             for ((k, v) in lines) {
                 Row {
@@ -279,7 +279,7 @@ private fun StatsCard(s: EngineSnapshot, cfg: VaConfig) {
 
 @Composable
 private fun ConfigCard(config: VaConfig, onApply: (VaConfig) -> Unit) {
-    var url by remember(config) { mutableStateOf(config.vpuEventUrl) }
+    var url by remember(config) { mutableStateOf(config.vpuUrl) }
     var wake by remember(config) { mutableStateOf(config.wakeThreshold.toString()) }
     var vad by remember(config) { mutableStateOf(config.vadThreshold.toString()) }
     var window by remember(config) { mutableStateOf((config.continuationWindowMs / 1000).toString()) }
@@ -299,7 +299,7 @@ private fun ConfigCard(config: VaConfig, onApply: (VaConfig) -> Unit) {
             Button(onClick = {
                 onApply(
                     config.copy(
-                        vpuEventUrl = url.trim(),
+                        vpuUrl = url.trim(),
                         wakeThreshold = wake.toFloatOrNull()?.coerceIn(0.01f, 1f) ?: config.wakeThreshold,
                         vadThreshold = vad.toFloatOrNull()?.coerceIn(0.01f, 1f) ?: config.vadThreshold,
                         speechEndSilenceMs = silence.toLongOrNull()?.coerceAtLeast(100) ?: config.speechEndSilenceMs,

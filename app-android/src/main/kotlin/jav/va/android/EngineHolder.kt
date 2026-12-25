@@ -3,7 +3,6 @@ package jav.va.android
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import jav.va.ControlServer
 import jav.va.LogLevel
 import jav.va.ModelLoader
 import jav.va.VaConfig
@@ -28,7 +27,6 @@ object EngineHolder {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _engine = MutableStateFlow<VoiceActivationEngine?>(null)
     val engine: StateFlow<VoiceActivationEngine?> = _engine.asStateFlow()
-    private var server: ControlServer? = null
     private var logJob: Job? = null
 
     @Synchronized
@@ -62,10 +60,6 @@ object EngineHolder {
             }
         }
         warnings.forEach { e.log(LogLevel.WARN, it) }
-        server = ControlServer(e).also {
-            try { it.start(config.controlHost, config.controlPort) }
-            catch (ex: Exception) { e.log(LogLevel.ERROR, "Control API failed: ${ex.message}") }
-        }
         e.start()
         _engine.value = e
     }
@@ -74,7 +68,6 @@ object EngineHolder {
     fun stop() {
         val e = _engine.value ?: return
         _engine.value = null
-        server?.stop(); server = null
         runBlocking { e.close() }
         logJob?.cancel()
     }

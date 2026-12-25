@@ -9,19 +9,20 @@ It does no speech recognition and no AI. Overall architecture: `../CLAUDE.md`.
 1. Captures 16 kHz mono audio in 80 ms frames (desktop: Java Sound; Android: AudioRecord in a foreground service).
 2. Per frame: openWakeWord pipeline (mel → embedding → one classifier per wake word) + Silero VAD.
 3. Drives a session state machine: `LISTENING → ACTIVE (user talking) → CONTINUATION (silent, open 60 s) → LISTENING`.
-   Speech during CONTINUATION goes back to ACTIVE. The brain can extend the session via the control API.
+   Speech during CONTINUATION goes back to ACTIVE. The brain can extend or end the session (its commands come
+   back through the VPU's socket).
    Hard cap `maxSessionMs` (5 min) unless extended, so a TV can't keep it awake forever.
-4. POSTs JSON events to the VPU (`wake`, `speech_end`, `speech_resume`, `extended`, `sleep`).
-5. Serves a control API (default `127.0.0.1:7701`): status, wake, extend, end, and `GET /audio/recent`
-   (the last ≤20 s of audio kept in RAM, so the VPU gets speech said *before* the wake word:
-   "Yo, can you change this song, Jav?").
+4. Keeps a WebSocket to the VPU open (it dials `ws://127.0.0.1:7710/va`, `VpuLink`): session events out
+   (`wake`, `speech_end`, `speech_resume`, `extended`, `sleep`), the last ≤20 s of audio when the VPU asks (so the
+   VPU gets speech said *before* the wake word: "Yo, can you change this song, Jav?"), and the brain's session
+   commands (extend / end) back. No port of its own (the old control API on 7701 is gone, owner's call).
 
 Wire format: **PROTOCOL.md**. Change it there and in `core/.../Protocol.kt` together.
 
 ## Layout
 ```
 core/            KMP (jvm + android). All logic. No UI.
-  src/commonMain   config, session state machine, engine loop, ring buffer/WAV, notifier (Ktor client), control API (Ktor server)
+  src/commonMain   config, session state machine, engine loop, ring buffer/WAV, VpuLink (WebSocket to the VPU, Ktor client)
   src/onnxShared   ONNX detectors + ModelLoader. Plain folder compiled into BOTH jvmMain and androidMain
                    (ai.onnxruntime has the same Java API on both). Not a KMP source set.
   src/commonTest   SessionController / ring buffer tests
@@ -62,14 +63,13 @@ without a display.
 - Notification (`NotificationLook`, src/debug vs src/release): debug = detailed, tap opens DebugActivity;
   release = minimal and silent (IMPORTANCE_MIN). Android requires one while the mic runs in the background.
 - Session logic stays pure (`SessionController`: takes `now`, returns events). Test it, don't mock clocks.
-- The engine loop is the only writer; commands from HTTP/UI go through `sessionLock`.
-- Audio never leaves RAM except via `/audio/recent` (pull by the VPU). Nothing is written to disk.
-- Ports: 77xx family. VA control = 7701, VPU events = 7710 (see ../CLAUDE.md for the module port map).
+- The engine loop is the only writer; commands from the VPU socket / UI go through `sessionLock`.
+- Audio never leaves RAM except to the VPU that asks for it, over its socket. Nothing is written to disk.
+- Ports: none of its own. It dials the VPU (7710, `/va`). See ../CLAUDE.md for the module port map.
 - Android app ID: `com.codrutsoft.jav.voiceactivation` for BOTH debug and release (no `.debug` suffix): same
   app, debug just adds the debug UI. Release is debug-signed for now, so they install over each other.
 - Android: modules are separate APKs talking HTTP over localhost; they may be bundled later. Keep host code thin
   so `core` can be bundled into a combined APK.
-- The control API binds 127.0.0.1 by default. If it's ever exposed (0.0.0.0), set `controlToken`.
 
 ## Wake word model
 `models/wakewords/jav.onnx` (label `jav`) is ours, trained by `training/train_jav.py` (see training/README.md),
@@ -96,6 +96,6 @@ was really addressed to Jav, and whether the speaker is the owner, is the VPU's 
   used for training only and deleted afterwards (local-first rule). Not a `training/` script.
 - iOS: not targeted yet (needs Kotlin/Native target + ONNX Runtime via cinterop; no background mic on iOS).
 - APK size ~90–100 MB: full ONNX Runtime. Try ORT-format models + `onnxruntime-android` minimal build, ABI splits.
-- No audio streaming endpoint yet: the VPU pulls `/audio/recent`. A live stream (WebSocket) comes with the VPU.
+- Audio goes to the VPU on request over the socket (not streamed continuously).
 - Two apps can't share the Android mic well, so this module stays the mic owner and the VPU gets audio from it.
 - Config on desktop: `va-config.json` (gitignored); the debug UI's Apply writes it. Android: SharedPreferences.

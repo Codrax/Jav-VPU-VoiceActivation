@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import jav.va.ControlServer
 import jav.va.LogLevel
 import jav.va.ModelLoader
 import jav.va.VaConfig
@@ -29,8 +28,7 @@ Jav voice activation (wake word → VPU)
   --device <name>       capture device (substring match)
   --wav <file>          use a 16 kHz mono WAV instead of the mic (testing)
   --list-devices        list capture devices and exit
-  --vpu-url <url>       override vpuEventUrl ("" disables sending)
-  --port <port>         override controlPort
+  --vpu-url <url>       the VPU's WebSocket (default ws://127.0.0.1:7710/va; "" = don't connect)
   --render-png <file>   after 6 s, render the debug UI offscreen to a PNG and exit (CI / docs)
 """
 
@@ -45,8 +43,7 @@ fun main(args: Array<String>) {
     val configFile = File(opts["config"] ?: "va-config.json")
     var config = if (configFile.isFile) VaJson.decodeFromString(VaConfig.serializer(), configFile.readText()) else VaConfig()
     if (config.deviceId.isBlank()) config = config.copy(deviceId = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("desktop"))
-    opts["vpu-url"]?.let { config = config.copy(vpuEventUrl = it) }
-    opts["port"]?.toIntOrNull()?.let { config = config.copy(controlPort = it) }
+    opts["vpu-url"]?.let { config = config.copy(vpuUrl = it) }
 
     val modelDir = File(opts["models"] ?: "models")
     val startupLog = mutableListOf<String>()
@@ -67,16 +64,9 @@ fun main(args: Array<String>) {
     startupLog.forEach { engine.log(LogLevel.WARN, it) }
     engine.log(LogLevel.INFO, "Models from ${modelDir.absolutePath}" + if (configFile.isFile) ", config ${configFile.absolutePath}" else "")
 
-    val server = ControlServer(engine)
-    try {
-        server.start(config.controlHost, config.controlPort)
-    } catch (e: Exception) {
-        engine.log(LogLevel.ERROR, "Control API failed to start on port ${config.controlPort}: ${e.message}")
-    }
     engine.start()
 
     val shutdown = Thread {
-        server.stop()
         runBlocking { engine.close() }
     }
     Runtime.getRuntime().addShutdownHook(shutdown)

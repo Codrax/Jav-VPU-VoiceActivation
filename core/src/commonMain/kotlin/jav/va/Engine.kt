@@ -81,7 +81,8 @@ class VoiceActivationEngine(
     private val audioLock = Mutex()
     private val session = SessionController(initialConfig)
     private var recent = RingAudioBuffer(SAMPLE_RATE * initialConfig.recentAudioSeconds)
-    private val notifier = EventNotifier(::log)
+    /** The socket to the VPU: events out, audio on request, the brain's session commands back. */
+    val vpu = VpuLink({ _config.value.vpuUrl }, { _config.value.deviceId }, { ms -> recentAudio(ms) }, ::onCommand, ::log)
     private var loopJob: Job? = null
     private var lastWakeAt = Long.MIN_VALUE / 2
     private var wakeCount = 0
@@ -116,7 +117,7 @@ class VoiceActivationEngine(
 
     fun start() {
         if (isRunning) return
-        notifier.start(scope)
+        vpu.start(scope)
         log(LogLevel.INFO, "Starting: audio=${audio.name}, wake=${wake.description}, vad=${vad.description}")
         loopJob = scope.launch(audioDispatcher) { runLoop() }
     }
@@ -132,7 +133,7 @@ class VoiceActivationEngine(
     /** Stops and releases the models. The engine cannot be restarted afterwards. */
     suspend fun close() {
         stop()
-        notifier.close()
+        vpu.close()
         wake.close()
         vad.close()
         scope.cancel()
@@ -181,6 +182,15 @@ class VoiceActivationEngine(
             wakeModels = wake.labels,
             vad = vad.description,
         )
+    }
+
+    /** The brain's session commands, through the VPU: extend {ms} · end · wake. */
+    private suspend fun onCommand(o: kotlinx.serialization.json.JsonObject) {
+        when (o["type"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }) {
+            "extend" -> (o["ms"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()?.takeIf { it > 0 }?.let { extend(it) }
+            "end" -> end(SleepReason.ENDED_BY_API)
+            "wake" -> manualWake(WakeSource.API)
+        }
     }
 
     /** The last [ms] of audio (capped by the buffer size), as 16 kHz mono PCM. */
@@ -259,8 +269,8 @@ class VoiceActivationEngine(
                 frames = s.frames + 1,
                 frameMs = frameMs,
                 maxFrameMs = maxOf(s.maxFrameMs * 0.995f, frameMs),
-                eventsSent = notifier.sent,
-                eventsFailed = notifier.failed,
+                eventsSent = vpu.sent,
+                eventsFailed = vpu.failed,
                 wakeCount = wakeCount,
             )
         }
@@ -286,11 +296,10 @@ class VoiceActivationEngine(
     private fun dispatch(events: List<SessionEvent>) {
         if (events.isEmpty()) return
         val cfg = _config.value
-        val controlUrl = if (cfg.controlHost == "0.0.0.0") null else "http://${cfg.controlHost}:${cfg.controlPort}"
         for (e in events) {
             val base = VaEventPayload(
                 event = "", sessionId = e.sessionId, deviceId = cfg.deviceId, timestamp = e.at,
-                state = VaState.LISTENING, controlUrl = controlUrl,
+                state = VaState.LISTENING,
             )
             val payload = when (e) {
                 is SessionEvent.Woke -> {
@@ -316,7 +325,7 @@ class VoiceActivationEngine(
                     base.copy(event = "sleep", state = VaState.LISTENING, reason = e.reason)
                 }
             }
-            notifier.send(cfg, payload)
+            vpu.send(payload)
         }
     }
 }
