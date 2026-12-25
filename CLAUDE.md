@@ -62,6 +62,8 @@ without a display.
 - The engine loop is the only writer; commands from HTTP/UI go through `sessionLock`.
 - Audio never leaves RAM except via `/audio/recent` (pull by the VPU). Nothing is written to disk.
 - Ports: 77xx family. VA control = 7701, VPU events = 7710 (see ../CLAUDE.md for the module port map).
+- Android app ID: `com.codrutsoft.jav.voiceactivation` for BOTH debug and release (no `.debug` suffix): same
+  app, debug just adds the debug UI. Release is debug-signed for now, so they install over each other.
 - Android: modules are separate APKs talking HTTP over localhost; they may be bundled later. Keep host code thin
   so `core` can be bundled into a combined APK.
 - The control API binds 127.0.0.1 by default. If it's ever exposed (0.0.0.0), set `controlToken`.

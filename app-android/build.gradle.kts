@@ -8,7 +8,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = "jav.voiceactivation"
+        applicationId = "com.codrutsoft.jav.voiceactivation"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -18,7 +18,6 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
             resValue("string", "app_name", "Jav VA (debug)")
         }
         release {
