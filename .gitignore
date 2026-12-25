@@ -1,0 +1,12 @@
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+local.properties
+.DS_Store
+captures/
+# Models are downloaded by scripts/fetch-models.sh (licensing: see models/README.md)
+models/**/*.onnx
+# Local runtime config
+va-config.json
