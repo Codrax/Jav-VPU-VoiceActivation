@@ -16,14 +16,14 @@ Every `*.onnx` file in `wakewords/` is loaded as a separate wake word. Its label
 name without `.onnx` and without a `_vX.Y` version suffix (`hey_jarvis_v0.1.onnx` → `hey_jarvis`).
 Per-label thresholds go in the config (`wakeThresholds`).
 
-`jav.onnx` is trained on synthetic speech (see `training/README.md`). Default threshold **0.8**
+`jav.onnx` is trained on synthetic speech (see `training/README.md`). Default threshold **0.7** (lowered from 0.8 after a live test: easier to trigger)
 (`wakeThresholds` in the config). Measured as the streaming detector sees it (every 80 ms window as the
 word passes), on 104 voices never seen in training:
 
 | threshold | wake words caught | near-misses accepted ("Java", "jaw", "job", …) | false wakes / hour of real audio |
 |---|---|---|---|
-| 0.7 | 90 % | 3.7 % | 1.9 |
-| **0.8** | **85 %** | **2.5 %** | **1.25** |
+| **0.7** | **90 %** | **3.7 %** | **1.9** |
+| 0.8 | 85 % | 2.5 % | 1.25 |
 | 0.9 | 77 % | 1.8 % | 0.6 |
 
 The false-wake rate is measured on only 1.6 h of audio, so treat it as rough. In the desktop app

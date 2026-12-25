@@ -74,8 +74,8 @@ and it IS committed (the only model that is). It accepts **"Jav", "Javy", "Jav j
 "Jahv" /dʒɑːv/ like the start of "Java" (the owner's pronunciation). Training uses Piper TTS
 (LibriTTS-R, 904 speakers) positives, near-miss negatives (Java, jab, have, Travis, …), and openWakeWord's
 small validation feature set (the 17 GB ACAV100M set was skipped by choice).
-- Measured (streaming, unseen voices) at the default threshold 0.8: 85 % recall, 2.5 % near-misses, ~1.25 false
-  wakes/h. App test: 38/40 positives, 0/40 near-misses. Details: models/README.md.
+- Default threshold **0.7** (owner asked for easier triggering; live voice scored 0.82–0.99). Measured (streaming,
+  unseen voices): 0.7 → 90 % recall, 3.7 % near-misses, ~1.9 false wakes/h; 0.8 → 85 %, 2.5 %, ~1.25/h. App test: 38/40 positives, 0/40 near-misses. Details: models/README.md.
 - Lesson learned: evaluate and train **streaming-aware** (every window position as the word slides through).
   End-aligned-only training gave a model that fired on any "Jah…" onset (Java, jaw, job) in the real app.
 - Retrain: `cd training && . .venv/bin/activate && python train_jav.py all && cp out/jav.onnx ../models/wakewords/`
