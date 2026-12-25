@@ -58,6 +58,9 @@ without a display.
 - Release APK needs `releaseCompileOnly(compose.runtime)` because the Compose compiler plugin demands it.
 
 ## Conventions / decisions
+- Debug UI: swipeable tabs Dashboard / Settings / Logs (`debug-ui/.../DebugTabs.kt`, same in the VPU).
+- Notification (`NotificationLook`, src/debug vs src/release): debug = detailed, tap opens DebugActivity;
+  release = minimal and silent (IMPORTANCE_MIN). Android requires one while the mic runs in the background.
 - Session logic stays pure (`SessionController`: takes `now`, returns events). Test it, don't mock clocks.
 - The engine loop is the only writer; commands from HTTP/UI go through `sessionLock`.
 - Audio never leaves RAM except via `/audio/recent` (pull by the VPU). Nothing is written to disk.

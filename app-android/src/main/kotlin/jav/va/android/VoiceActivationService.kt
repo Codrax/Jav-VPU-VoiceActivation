@@ -1,15 +1,11 @@
 package jav.va.android
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
@@ -41,25 +37,15 @@ class VoiceActivationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun notification(): Notification {
-        val nm = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Voice activation", NotificationManager.IMPORTANCE_LOW))
-        }
         val stop = android.app.PendingIntent.getService(
             this, 0, Intent(this, VoiceActivationService::class.java).setAction(ACTION_STOP),
             android.app.PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(this, CHANNEL)
-            .setContentTitle("Jav is listening for its wake word")
-            .setContentText("Audio stays on this device until you say the wake word")
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setOngoing(true)
-            .addAction(0, "Stop", stop)
-            .build()
+        // Debug: detailed, tap opens the debug UI. Release: minimal and silent (src/debug vs src/release).
+        return NotificationLook.build(this, stop)
     }
 
     companion object {
-        private const val CHANNEL = "voice_activation"
         private const val NOTIFICATION_ID = 7701
         private const val ACTION_STOP = "jav.va.STOP"
 

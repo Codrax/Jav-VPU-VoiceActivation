@@ -87,33 +87,31 @@ fun VaDebugScreen(
 
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(modifier.fillMaxSize()) {
-            LazyColumn(
-                Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item { Spacer(Modifier.height(4.dp)) }
-                item { StatusCard(snap) }
-                item { MetersCard(snap, config) }
-                item { GraphCard(snap, config) }
-                item {
-                    Controls(
-                        onWake = { scope.launch { engine.manualWake() } },
-                        onExtend = { ms -> scope.launch { engine.extend(ms) } },
-                        onEnd = { scope.launch { engine.end() } },
-                        hostActions = hostActions,
-                    )
-                }
-                item { StatsCard(snap, config) }
-                item {
-                    ConfigCard(config) {
-                        engine.updateConfig(it)
-                        onConfigChange(it)
+            DebugTabs(
+                dashboard = {
+                    item { StatusCard(snap) }
+                    item { MetersCard(snap, config) }
+                    item { GraphCard(snap, config) }
+                    item {
+                        Controls(
+                            onWake = { scope.launch { engine.manualWake() } },
+                            onExtend = { ms -> scope.launch { engine.extend(ms) } },
+                            onEnd = { scope.launch { engine.end() } },
+                            hostActions = hostActions,
+                        )
                     }
-                }
-                item { Text("Log", style = MaterialTheme.typography.titleSmall) }
-                items(log.asReversed().take(150)) { LogRow(it) }
-                item { Spacer(Modifier.height(16.dp)) }
-            }
+                    item { StatsCard(snap, config) }
+                },
+                settings = {
+                    item {
+                        ConfigCard(config) {
+                            engine.updateConfig(it)
+                            onConfigChange(it)
+                        }
+                    }
+                },
+                logs = { items(log.asReversed().take(300)) { LogRow(it) } },
+            )
         }
     }
 }
