@@ -50,4 +50,4 @@ States: `LISTENING` (asleep), `ACTIVE` (user talking), `CONTINUATION` (silent, s
 1. `wake` arrives → the VPU asks for the audio (`{"type":"audio"}`) for the speech before and including the wake word.
 2. VPU transcribes and pushes it to the brain (its own WebSocket, Jav-Brain/PROTOCOL.md).
 3. Brain needs time → `extend`; the owner closed the conversation → `end`. Both travel brain → VPU → VA.
-4. Otherwise `speech_end` → up to 60 s of continuation → `sleep` (TIMEOUT).
+4. Otherwise `speech_end` → up to 20 s of continuation (`continuationWindowMs`) → `sleep` (TIMEOUT).

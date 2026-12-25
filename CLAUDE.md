@@ -8,7 +8,7 @@ It does no speech recognition and no AI. Overall architecture: `../CLAUDE.md`.
 ## What it does
 1. Captures 16 kHz mono audio in 80 ms frames (desktop: Java Sound; Android: AudioRecord in a foreground service).
 2. Per frame: openWakeWord pipeline (mel → embedding → one classifier per wake word) + Silero VAD.
-3. Drives a session state machine: `LISTENING → ACTIVE (user talking) → CONTINUATION (silent, open 60 s) → LISTENING`.
+3. Drives a session state machine: `LISTENING → ACTIVE (user talking) → CONTINUATION (silent, open 20 s) → LISTENING`.
    Speech during CONTINUATION goes back to ACTIVE. The brain can extend or end the session (its commands come
    back through the VPU's socket).
    Hard cap `maxSessionMs` (5 min) unless extended, so a TV can't keep it awake forever.

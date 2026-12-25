@@ -27,7 +27,7 @@ data class VaConfig(
     /** Silence needed before the user counts as "stopped talking". */
     val speechEndSilenceMs: Long = 1_200,
     /** After the user stops talking, the session stays open this long for continuations. */
-    val continuationWindowMs: Long = 60_000,
+    val continuationWindowMs: Long = 20_000,
     /** Hard cap on a session (e.g. a TV keeps the VAD busy) unless the brain extends it. */
     val maxSessionMs: Long = 5 * 60_000,
     /** Largest single extension the brain can ask for (through the VPU). */
@@ -38,3 +38,6 @@ data class VaConfig(
 ) {
     fun thresholdFor(label: String): Float = wakeThresholds[label] ?: wakeThreshold
 }
+
+/** Configs saved with the old 60 s continuation default get the new 20 s one; a value the owner chose stays. */
+fun VaConfig.upgraded(): VaConfig = if (continuationWindowMs == 60_000L) copy(continuationWindowMs = 20_000) else this

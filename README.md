@@ -6,7 +6,7 @@ the wake word with [openWakeWord](https://github.com/dscripka/openWakeWord) mode
 processing unit (VPU) over HTTP. Everything runs on the device.
 
 - **Desktop** (Linux / Windows, JVM) and **Android** from one Kotlin Multiplatform codebase
-- The session stays open while you talk, plus a 60 s continuation window; the AI can extend it
+- The session stays open while you talk, plus a 20 s continuation window; the AI can extend it
 - Keeps the last 20 s of audio in RAM, so the VPU also hears what you said *before* the wake word
 - Debug builds on both platforms have a realtime debug UI (levels, voice and wake-word scores, session state, log)
 

@@ -7,6 +7,7 @@ import jav.va.LogLevel
 import jav.va.ModelLoader
 import jav.va.VaConfig
 import jav.va.VaJson
+import jav.va.upgraded
 import jav.va.VoiceActivationEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ object EngineHolder {
 
     fun loadConfig(context: Context): VaConfig {
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CONFIG, null)
-        val cfg = json?.let { runCatching { VaJson.decodeFromString(VaConfig.serializer(), it) }.getOrNull() } ?: VaConfig()
+        val cfg = (json?.let { runCatching { VaJson.decodeFromString(VaConfig.serializer(), it) }.getOrNull() } ?: VaConfig()).upgraded()
         return if (cfg.deviceId.isBlank()) cfg.copy(deviceId = "${Build.MANUFACTURER} ${Build.MODEL}") else cfg
     }
 

@@ -8,6 +8,7 @@ import jav.va.LogLevel
 import jav.va.ModelLoader
 import jav.va.VaConfig
 import jav.va.VaJson
+import jav.va.upgraded
 import jav.va.VoiceActivationEngine
 import jav.va.debugui.VaDebugScreen
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,7 @@ fun main(args: Array<String>) {
     }
 
     val configFile = File(opts["config"] ?: "va-config.json")
-    var config = if (configFile.isFile) VaJson.decodeFromString(VaConfig.serializer(), configFile.readText()) else VaConfig()
+    var config = (if (configFile.isFile) VaJson.decodeFromString(VaConfig.serializer(), configFile.readText()) else VaConfig()).upgraded()
     if (config.deviceId.isBlank()) config = config.copy(deviceId = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("desktop"))
     opts["vpu-url"]?.let { config = config.copy(vpuUrl = it) }
 
