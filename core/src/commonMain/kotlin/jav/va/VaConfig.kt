@@ -24,8 +24,8 @@ data class VaConfig(
 
     /** Default wake-word score threshold (0..1). */
     val wakeThreshold: Float = 0.5f,
-    /** Per-model overrides, keyed by wake model label (file name without .onnx). */
-    val wakeThresholds: Map<String, Float> = emptyMap(),
+    /** Per-model overrides, keyed by wake model label (file name without .onnx). See training/out/report.json. */
+    val wakeThresholds: Map<String, Float> = mapOf("jav" to 0.8f),
     /** Ignore repeated detections of the same utterance for this long. */
     val wakeCooldownMs: Long = 2_000,
 

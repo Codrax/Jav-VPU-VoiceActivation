@@ -41,3 +41,11 @@ tasks.register<JavaExec>("runDebug") {
     args("--models", rootProject.file("models").absolutePath, "--debug-ui")
     workingDir = rootProject.projectDir
 }
+
+// Prints the runtime classpath, for running the app with plain `java` (scripts, tests).
+tasks.register("printClasspath") {
+    val cp = sourceSets["main"].runtimeClasspath
+    val jar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    dependsOn("jar")
+    doLast { println((listOf(jar.get().asFile) + cp.files).joinToString(":")) }
+}

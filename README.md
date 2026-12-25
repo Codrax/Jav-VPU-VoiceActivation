@@ -16,11 +16,11 @@ processing unit (VPU) over HTTP. Everything runs on the device.
 ```bash
 ./scripts/fetch-models.sh
 python3 scripts/mock_vpu.py &          # prints the events
-./gradlew :app-desktop:runDebug        # say "hey jarvis"
+./gradlew :app-desktop:runDebug        # say "Jav" (pronounced "Jahv"), "Javy", "Jav jav" or "Jarvis"
 ```
 Android: `./gradlew :app-android:installDebug` (debug UI) or `assembleRelease` (no UI).
 
 Protocol: [PROTOCOL.md](PROTOCOL.md). Developer notes: [CLAUDE.md](CLAUDE.md).
 
-> The bundled wake word is the pretrained "hey jarvis" placeholder (CC BY-NC-SA 4.0). A custom
-> "Jav" model is next.
+The wake word model `models/wakewords/jav.onnx` is trained in this repo from synthetic speech
+([training/](training/README.md)). Accuracy: [models/README.md](models/README.md).

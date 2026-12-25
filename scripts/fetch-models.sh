@@ -14,6 +14,10 @@ fetch() { # url dest
 
 fetch "$OWW/melspectrogram.onnx"   models/openwakeword/melspectrogram.onnx
 fetch "$OWW/embedding_model.onnx"  models/openwakeword/embedding_model.onnx
-fetch "$OWW/hey_jarvis_v0.1.onnx"  models/wakewords/hey_jarvis_v0.1.onnx
+# models/wakewords/jav.onnx is ours and committed. The pretrained "hey jarvis" model is
+# non-commercial (CC BY-NC-SA 4.0): only on request.
+if [[ "${1:-}" == "--with-hey-jarvis" ]]; then
+  fetch "$OWW/hey_jarvis_v0.1.onnx" models/wakewords/hey_jarvis_v0.1.onnx
+fi
 fetch "$SILERO"                    models/vad/silero_vad.onnx
 echo "Models ready in ./models"

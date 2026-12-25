@@ -6,7 +6,8 @@ Run `scripts/fetch-models.sh` to download them (they are not committed).
 |---|---|---|---|
 | `openwakeword/melspectrogram.onnx` | audio → mel spectrogram | openWakeWord v0.5.1 | Apache-2.0 |
 | `openwakeword/embedding_model.onnx` | mel → 96-d speech embedding | openWakeWord v0.5.1 | Apache-2.0 |
-| `wakewords/hey_jarvis_v0.1.onnx` | "hey jarvis" classifier (placeholder) | openWakeWord v0.5.1 | **CC BY-NC-SA 4.0 (non-commercial)** |
+| `wakewords/jav.onnx` | **"Jav" / "Javy" / "Jav jav" / "Jarvis"** classifier, committed | ours: `training/train_jav.py` | this repo |
+| `wakewords/hey_jarvis_v0.1.onnx` | "hey jarvis" (optional, `fetch-models.sh --with-hey-jarvis`) | openWakeWord v0.5.1 | **CC BY-NC-SA 4.0 (non-commercial)** |
 | `vad/silero_vad.onnx` | voice activity detection (v5) | snakers4/silero-vad | MIT |
 
 ## Wake words
@@ -15,7 +16,15 @@ Every `*.onnx` file in `wakewords/` is loaded as a separate wake word. Its label
 name without `.onnx` and without a `_vX.Y` version suffix (`hey_jarvis_v0.1.onnx` → `hey_jarvis`).
 Per-label thresholds go in the config (`wakeThresholds`).
 
-The pretrained `hey_jarvis` model is a stand-in: it only reacts to "hey jarvis".
-The real "Jav" model (`jav`, `javy`, `jav jav`, `jarvis` as positives) has to be trained with
-openWakeWord's training pipeline (synthetic TTS clips + negative data), then dropped in here as
-`wakewords/jav.onnx`. See `training/` once it exists, and CLAUDE.md → "Custom wake word".
+`jav.onnx` is trained on synthetic speech (see `training/README.md`). Default threshold **0.8**
+(`wakeThresholds` in the config). Measured as the streaming detector sees it (every 80 ms window as the
+word passes), on 104 voices never seen in training:
+
+| threshold | wake words caught | near-misses accepted ("Java", "jaw", "job", …) | false wakes / hour of real audio |
+|---|---|---|---|
+| 0.7 | 90 % | 3.7 % | 1.9 |
+| **0.8** | **85 %** | **2.5 %** | **1.25** |
+| 0.9 | 77 % | 1.8 % | 0.6 |
+
+The false-wake rate is measured on only 1.6 h of audio, so treat it as rough. In the desktop app
+(`--wav training/out/test_*.wav`): 38/40 wake words detected, 0/40 near-misses.

@@ -41,6 +41,7 @@ scripts/         fetch-models.sh, mock_vpu.py
 ./gradlew :app-desktop:run                        # headless, mic
 ./gradlew :app-desktop:runDebug                   # with debug window
 ./gradlew :app-desktop:run --args="--wav clip.wav --models /path"   # later args override earlier ones
+java -cp "$(./gradlew -q :app-desktop:printClasspath)" jav.va.desktop.MainKt ...   # several instances at once (parallel gradle runs block)
 ./gradlew :app-android:assembleDebug              # app-android/build/outputs/apk/debug/
 ./gradlew :app-android:installDebug               # needs a device on adb
 python3 scripts/mock_vpu.py [--extend-ms 30000]   # fake VPU on :7710 that prints events
@@ -65,11 +66,21 @@ without a display.
   so `core` can be bundled into a combined APK.
 - The control API binds 127.0.0.1 by default. If it's ever exposed (0.0.0.0), set `controlToken`.
 
-## Custom wake word (TODO, important)
-`models/wakewords/hey_jarvis_v0.1.onnx` is a placeholder: it only reacts to "hey jarvis", and its license is
-CC BY-NC-SA (non-commercial). The real model must accept **"Jav", "Javy", "Jav jav", "Jarvis"**, trained with
-openWakeWord's training pipeline (Piper TTS synthetic positives + negative datasets, including
-near-misses like "Java", "jab", "have"). Drop the result in as `models/wakewords/jav.onnx` (label `jav`).
+## Wake word model
+`models/wakewords/jav.onnx` (label `jav`) is ours, trained by `training/train_jav.py` (see training/README.md),
+and it IS committed (the only model that is). It accepts **"Jav", "Javy", "Jav jav", "Jarvis"**, pronounced
+"Jahv" /dʒɑːv/ like the start of "Java" (the owner's pronunciation). Training uses Piper TTS
+(LibriTTS-R, 904 speakers) positives, near-miss negatives (Java, jab, have, Travis, …), and openWakeWord's
+small validation feature set (the 17 GB ACAV100M set was skipped by choice).
+- Measured (streaming, unseen voices) at the default threshold 0.8: 85 % recall, 2.5 % near-misses, ~1.25 false
+  wakes/h. App test: 38/40 positives, 0/40 near-misses. Details: models/README.md.
+- Lesson learned: evaluate and train **streaming-aware** (every window position as the word slides through).
+  End-aligned-only training gave a model that fired on any "Jah…" onset (Java, jaw, job) in the real app.
+- Retrain: `cd training && . .venv/bin/activate && python train_jav.py all && cp out/jav.onnx ../models/wakewords/`
+  (~15 min on CPU). Then run the app on `training/out/test_positives.wav` / `test_near_misses.wav`.
+  The thresholds per model go in `wakeThresholds`; pick from the sweep in `training/out/report.json` (not committed).
+- Owner voice recordings would improve it most (not done yet).
+- `hey_jarvis` (CC BY-NC-SA, non-commercial) is no longer fetched by default: `fetch-models.sh --with-hey-jarvis`.
 "Jav" is one syllable, so expect false triggers: this module only wakes the VPU. Deciding whether speech
 was really addressed to Jav, and whether the speaker is the owner, is the VPU's job.
 
