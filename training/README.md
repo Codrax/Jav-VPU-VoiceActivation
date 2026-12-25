@@ -48,7 +48,10 @@ an end-to-end test: `./gradlew :app-desktop:run --args="--wav training/out/test_
 
 ## Improving it
 - **Your own voice matters most.** Real recordings of the owner (20–50 × each variant, different rooms
-  and distances) beat thousands of TTS clips. TODO: a recording script that feeds `generate`.
+  and distances) beat thousands of TTS clips. TODO (later): do this **in the app**, not with a script here:
+  an enrollment screen records the owner saying each variant, then fine-tunes the classifier on-device
+  on top of the generic model (only the small classifier head; the openWakeWord feature models stay
+  frozen). Until then, the shipped `jav.onnx` is the generic model trained here.
 - The full 17 GB ACAV100M negative feature set (`openwakeword_features_ACAV100M_2000_hrs_16bit.npy`)
   lowers false accepts a lot. It was skipped for now to save the download.
 - "Javy" (JAH-vee) and "Java" (JAH-vuh) are acoustically very close: expect Java to be the main false trigger.

@@ -79,12 +79,16 @@ small validation feature set (the 17 GB ACAV100M set was skipped by choice).
 - Retrain: `cd training && . .venv/bin/activate && python train_jav.py all && cp out/jav.onnx ../models/wakewords/`
   (~15 min on CPU). Then run the app on `training/out/test_positives.wav` / `test_near_misses.wav`.
   The thresholds per model go in `wakeThresholds`; pick from the sweep in `training/out/report.json` (not committed).
-- Owner voice recordings would improve it most (not done yet).
+- Ships the **generic** model (TTS voices only). Owner voice would improve it most: see the TODO below.
 - `hey_jarvis` (CC BY-NC-SA, non-commercial) is no longer fetched by default: `fetch-models.sh --with-hey-jarvis`.
 "Jav" is one syllable, so expect false triggers: this module only wakes the VPU. Deciding whether speech
 was really addressed to Jav, and whether the speaker is the owner, is the VPU's job.
 
 ## Known limits / next steps
+- TODO (later): **in-app wake word training.** An enrollment flow in the app records the owner saying
+  "Jav"/"Javy"/"Jav jav"/"Jarvis" (and a few near-misses like "Java"), fine-tunes the classifier head
+  on-device starting from the generic `jav.onnx`, and saves a per-owner model next to it. Recordings are
+  used for training only and deleted afterwards (local-first rule). Not a `training/` script.
 - iOS: not targeted yet (needs Kotlin/Native target + ONNX Runtime via cinterop; no background mic on iOS).
 - APK size ~90–100 MB: full ONNX Runtime. Try ORT-format models + `onnxruntime-android` minimal build, ABI splits.
 - No audio streaming endpoint yet: the VPU pulls `/audio/recent`. A live stream (WebSocket) comes with the VPU.
