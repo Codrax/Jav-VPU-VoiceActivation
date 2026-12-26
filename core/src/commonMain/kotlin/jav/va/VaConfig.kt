@@ -21,6 +21,8 @@ data class VaConfig(
     val wakeThresholds: Map<String, Float> = mapOf("jav" to 0.7f),
     /** Wake words that are switched off (model labels, e.g. "jav"). Empty = every trained wake word listens. */
     val disabledWakeWords: Set<String> = emptySet(),
+    /** Opt-in wake words ([OPT_IN_WAKE_WORDS]) the owner switched on. */
+    val enabledWakeWords: Set<String> = emptySet(),
     /** Ignore repeated detections of the same utterance for this long. */
     val wakeCooldownMs: Long = 2_000,
 
@@ -38,8 +40,20 @@ data class VaConfig(
     /** How much recent audio is kept in memory for the VPU to ask for (pre-roll before the wake word). */
     val recentAudioSeconds: Int = 20,
 ) {
-    fun thresholdFor(label: String): Float = wakeThresholds[label] ?: wakeThreshold
+    fun wakeWordOn(label: String) = label !in disabledWakeWords && (label !in OPT_IN_WAKE_WORDS || label in enabledWakeWords)
+
+    fun withWakeWord(label: String, on: Boolean) = if (on) copy(disabledWakeWords = disabledWakeWords - label, enabledWakeWords = enabledWakeWords + label)
+        else copy(disabledWakeWords = disabledWakeWords + label, enabledWakeWords = enabledWakeWords - label)
+
+    fun thresholdFor(label: String): Float = wakeThresholds[label] ?: TRAINED_THRESHOLDS[label] ?: wakeThreshold
 }
 
 /** Configs saved with the old 60 s continuation default get the new 20 s one; a value the owner chose stays. */
 fun VaConfig.upgraded(): VaConfig = if (continuationWindowMs == 60_000L) copy(continuationWindowMs = 20_000) else this
+
+/** Thresholds picked by training (report.json) for models added later, so saved configs get them too. */
+val TRAINED_THRESHOLDS = mapOf("janette" to 0.5f, "youdevice" to 0.7f)
+
+/** Off until switched on: "janette" catches fewer real wakes (79 %) and more look-alikes (Jen, Janet: 7 %); it woke on
+ *  background talk right after it was added. */
+val OPT_IN_WAKE_WORDS = setOf("janette")

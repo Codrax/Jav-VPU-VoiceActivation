@@ -1,0 +1,10 @@
+{
+  "wake": [["Janette", 0.4], ["Jane", 0.3], ["Janet", 0.2], ["Jeanette", 0.1]],
+  "near_miss": ["Jean", "Jenny", "Janice", "Jan", "chain", "gain", "James", "Jason", "Jenna", "Annette", "Joan", "June",
+                "Jade", "Jake", "plain", "rain", "brain", "again", "Jamie", "Jaden", "jaded", "Janine", "genetic",
+                "planet", "cassette", "Nanette", "jet", "Jen", "Shane", "Wayne", "lane", "cane", "Jaynie", "giant",
+                "change", "Jay", "chain net", "Gina", "Jana", "Jonah", "canal", "Janus", "pane"],
+  "near_miss_sentences": ["the planet is warm", "put in the cassette", "change the channel", "it rained again",
+                          "my brain hurts", "take the lane on the left", "the chain broke", "it's a genetic thing",
+                          "a gain of five", "the window pane", "we took the plane"]
+}

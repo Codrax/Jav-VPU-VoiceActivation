@@ -10,5 +10,7 @@ captures/
 models/**/*.onnx
 # …except our own trained wake word
 !models/wakewords/jav.onnx
+!models/wakewords/janette.onnx
+!models/wakewords/youdevice.onnx
 # Local runtime config
 va-config.json

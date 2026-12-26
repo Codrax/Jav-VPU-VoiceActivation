@@ -1,0 +1,11 @@
+{
+  "wake": [["You Device", 0.4], ["You Devvy", 0.3], ["Yoo Devvy", 0.1], ["Hey Device", 0.2]],
+  "near_miss": ["your device", "this device", "you deserve", "you devil", "every device", "you did", "you decide",
+                "devise", "Devin", "heavy", "you never", "you deliver", "the device", "a device", "advice",
+                "you'd advise", "you develop", "you devote", "Debbie", "Devvy", "you", "levy", "bevy", "divvy",
+                "the vice", "you despise", "you devour", "new device", "your advice", "device", "devices",
+                "hey Davey", "hey there", "you derive"],
+  "near_miss_sentences": ["restart your device", "is this device charged", "connect the device", "you deserve it",
+                          "that's good advice", "you did a great job", "you decide", "plug in your device",
+                          "the device is offline", "you never know", "you devil"]
+}

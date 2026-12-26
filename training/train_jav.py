@@ -89,6 +89,21 @@ VOCAB = ("the a and to of in is it you that he was for on are with as I his they
          "ever red list though feel talk bird soon body dog family direct pose leave song measure door product").split()
 
 
+# ---------------------------------------------------------------- other wake words
+# JAV_WAKE=janette python train_jav.py all  → specs/janette.json overrides the texts above; its clips, features and
+# out/janette.onnx live in data/janette/ and out/janette/ (the "jav" files stay where they are).
+import os
+LABEL = os.environ.get("JAV_WAKE", "jav")
+WORK, WORK_OUT = DATA, OUT
+if LABEL != "jav":
+    _spec = json.loads((HERE / "specs" / f"{LABEL}.json").read_text())
+    WAKE = [tuple(w) for w in _spec["wake"]]
+    NEAR_MISS = _spec["near_miss"]
+    NEAR_MISS_SENTENCES = _spec.get("near_miss_sentences", NEAR_MISS_SENTENCES)
+    WORK, WORK_OUT = DATA / LABEL, OUT / LABEL
+    WORK.mkdir(parents=True, exist_ok=True); WORK_OUT.mkdir(parents=True, exist_ok=True)
+
+
 def pick_wake(rng):
     r, acc = rng.random(), 0.0
     for w, p in WAKE:
@@ -178,7 +193,7 @@ def generate(n_pos=8000, n_near=8000, n_gen=5000, n_test=600):
             out.setdefault(kind, []).append((text, spk, audio))
             if (i + 1) % 2000 == 0:
                 print(f"  {i + 1}/{len(tasks)} clips · {time.time() - t0:.0f}s", flush=True)
-    with open(DATA / "clips.pkl", "wb") as f:
+    with open(WORK / "clips.pkl", "wb") as f:
         pickle.dump(out, f)
     print("generated:", {k: len(v) for k, v in out.items()}, f"in {time.time() - t0:.0f}s")
 
@@ -307,7 +322,7 @@ def _feature_job(job):
 
 
 def features():
-    with open(DATA / "clips.pkl", "rb") as f:
+    with open(WORK / "clips.pkl", "rb") as f:
         clips = pickle.load(f)
     reps = {"pos": 3, "near": 2, "gen": 1, "pos_test": 1, "near_test": 1, "gen_test": 1}
     jobs, seed = [], 0
@@ -330,7 +345,7 @@ def features():
                 print(f"  {i + 1}/{len(jobs)} clips · {time.time() - t0:.0f}s", flush=True)
     arrays = {k: np.concatenate(v) for k, v in feats.items()}
     arrays.update({f"{k}_group": np.concatenate(v) for k, v in groups.items() if k.endswith("_test")})
-    np.savez(DATA / "features.npz", **arrays)
+    np.savez(WORK / "features.npz", **arrays)
     print("features:", {k: len(v) for k, v in arrays.items() if not k.endswith("_group")}, f"in {time.time() - t0:.0f}s")
     write_test_streams(clips)
 
@@ -349,10 +364,10 @@ def write_test_streams(clips):
             texts.append(text)
         audio = np.concatenate(parts)
         audio += rng.standard_normal(len(audio)).astype(np.float32) * 1e-3
-        with wave.open(str(OUT / name), "wb") as w:
+        with wave.open(str(WORK_OUT / name), "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
             w.writeframes((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes())
-        (OUT / (name + ".txt")).write_text("\n".join(texts) + "\n")
+        (WORK_OUT / (name + ".txt")).write_text("\n".join(texts) + "\n")
     print("test streams written to", OUT)
 
 
@@ -403,7 +418,7 @@ def train(epochs=40, steps=300, seed=0, max_fa_per_hour=1.0):
     import torch.nn as nn
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    f = np.load(DATA / "features.npz")
+    f = np.load(WORK / "features.npz")
     pos, near, gen, noise = (torch.from_numpy(f[k].astype(np.float32)) for k in ["pos", "near", "gen", "noise"])
     stream = np.load(DATA / "validation_set_features.npy").astype(np.float32)
     # 70 % train / 15 % validation (checkpoint selection) / 15 % test (reported only).
@@ -493,14 +508,14 @@ def train(epochs=40, steps=300, seed=0, max_fa_per_hour=1.0):
         rec, near_fa, gen_fa, fph = evaluate(thr, tests_stream)
         report[str(thr)] = dict(recall=rec, near_miss_fa=near_fa, speech_fa=gen_fa, fa_per_hour=fph)
         print(f"  thr {thr:.1f}: recall {rec:.3f} · near-miss FA {near_fa:.3f} · speech FA {gen_fa:.3f} · {fph:.2f} FA/h")
-    (OUT / "report.json").write_text(json.dumps(report, indent=2))
+    (WORK_OUT / "report.json").write_text(json.dumps(report, indent=2))
     export(model)
     return report
 
 
 def export(model):
     import torch
-    path = OUT / "jav.onnx"
+    path = WORK_OUT / f"{LABEL}.onnx"
     dummy = torch.zeros(1, N_FEAT, 96)
     try:
         torch.onnx.export(model, dummy, str(path), input_names=["input"], output_names=["score"],

@@ -238,7 +238,7 @@ class VoiceActivationEngine(
         val events = sessionLock.withLock {
             session.config = cfg
             val out = mutableListOf<SessionEvent>()
-            val hit = scores.entries.filter { it.key !in cfg.disabledWakeWords && it.value >= cfg.thresholdFor(it.key) }.maxByOrNull { it.value }
+            val hit = scores.entries.filter { cfg.wakeWordOn(it.key) && it.value >= cfg.thresholdFor(it.key) }.maxByOrNull { it.value }
             if (hit != null && now - lastWakeAt >= cfg.wakeCooldownMs) {
                 lastWakeAt = now
                 wakeCount++
