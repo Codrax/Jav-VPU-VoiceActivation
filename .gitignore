@@ -14,3 +14,17 @@ models/**/*.onnx
 !models/wakewords/youdevice.onnx
 # Local runtime config
 va-config.json
+
+# Logs and temp data (never committed)
+*.log
+hs_err_pid*.log
+replay_pid*.log
+*.part
+*.tmp
+*.temp
+*.swp
+*~
+tmp/
+temp/
+.cache/
+cache/
