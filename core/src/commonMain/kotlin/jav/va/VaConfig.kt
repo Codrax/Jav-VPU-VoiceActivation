@@ -52,8 +52,9 @@ data class VaConfig(
 fun VaConfig.upgraded(): VaConfig = if (continuationWindowMs == 60_000L) copy(continuationWindowMs = 20_000) else this
 
 /** Thresholds picked by training (report.json) for models added later, so saved configs get them too. */
-val TRAINED_THRESHOLDS = mapOf("janette" to 0.5f, "youdevice" to 0.7f)
+val TRAINED_THRESHOLDS = mapOf("janette" to 0.5f, "youdevice" to 0.7f, "jamey" to 0.6f)
 
-/** Off until switched on: "janette" catches fewer real wakes (79 %) and more look-alikes (Jen, Janet: 7 %); it woke on
+/** Off until switched on: "jamey" (Jamey, Jamy, Jay) catches 77 % with 6.8 % look-alikes and ~4.4 false wakes/h
+ *  (short "Jay" sounds like "J", "okay"). "janette" catches fewer real wakes (79 %) and more look-alikes (Jen, Janet: 7 %); it woke on
  *  background talk right after it was added. */
-val OPT_IN_WAKE_WORDS = setOf("janette")
+val OPT_IN_WAKE_WORDS = setOf("janette", "jamey")

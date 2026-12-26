@@ -28,3 +28,7 @@ word passes), on 104 voices never seen in training:
 
 The false-wake rate is measured on only 1.6 h of audio, so treat it as rough. In the desktop app
 (`--wav training/out/test_*.wav`): 38/40 wake words detected, 0/40 near-misses.
+
+`jamey.onnx` (Jamey, Jamy, Jay; off until switched on) at its threshold **0.6**, 104 unseen voices: **77 %** caught,
+**6.8 %** look-alikes accepted (James, Jane, Amy, "the letter J", "okay", …), ~4.4 false wakes per hour of real audio.
+"Jay" alone is short and close to everyday sounds, so it trails "Jav".

@@ -1,0 +1,11 @@
+{
+  "wake": [["Jamey", 0.35], ["Jamie", 0.1], ["Jamy", 0.15], ["Jay", 0.4]],
+  "near_miss": ["James", "Jane", "Janey", "Jake", "Jade", "Jason", "Amy", "Aimee", "game", "gamey", "jammy", "Jimmy",
+                "Jenny", "Jamal", "Jaime", "Jasmine", "Danny", "Mamie", "Kay", "day", "hey", "say", "may", "way", "stay",
+                "pay", "jail", "gay", "J", "Jaden", "Javy", "Jav", "chain", "change", "shame", "same", "name", "came",
+                "fame", "Jimmy", "Gemma", "jamming", "Jeannie", "Jamaica", "Jays", "Jade", "jaywalk", "DJ", "OK"],
+  "near_miss_sentences": ["the letter J", "a blue jay in the tree", "my name is James", "the game starts at nine",
+                          "it's the same as before", "have a nice day", "say it again", "what a shame", "okay then",
+                          "Amy is coming over", "put some jam on it", "we came home late", "the DJ played all night",
+                          "let's stay here today"]
+}

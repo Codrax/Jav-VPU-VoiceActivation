@@ -12,6 +12,7 @@ models/**/*.onnx
 !models/wakewords/jav.onnx
 !models/wakewords/janette.onnx
 !models/wakewords/youdevice.onnx
+!models/wakewords/jamey.onnx
 # Local runtime config
 va-config.json
 
