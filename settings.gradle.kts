@@ -19,4 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-include(":core", ":debug-ui", ":app-desktop", ":app-android", ":android-host")
+include(":core", ":debug-ui", ":app-desktop")
+// Linux installer (Jav-Javy/installer): -Pjav.desktopOnly=true builds the PC app with no Android SDK / NDK.
+if (providers.gradleProperty("jav.desktopOnly").orNull != "true") include(":app-android", ":android-host")
