@@ -156,6 +156,8 @@ class VoiceActivationEngine(
     suspend fun extend(ms: Long) = command { session.extend(clock(), ms) }
 
     suspend fun end(reason: SleepReason = SleepReason.ENDED_MANUALLY) = command { session.end(clock(), reason) }
+    /** "Done talking" (Javy's orbs tapped while the owner talks): the utterance ends now. */
+    suspend fun doneTalking() = command { session.doneTalking(clock()) }
 
     private suspend fun command(block: () -> List<SessionEvent>): StatusDto {
         val events = sessionLock.withLock {

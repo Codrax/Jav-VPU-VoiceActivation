@@ -117,4 +117,16 @@ class SessionControllerTest {
         assertEquals("-1.5", (-1.5).fmt(1))
         assertEquals("12", 12.4.fmt(0))
     }
+
+    @Test
+    fun doneTalkingEndsTheUtteranceAtOnce() {
+        val c = controller()
+        c.wake(0, WakeSource.MANUAL)
+        c.onAudio(80, speech = true)
+        assertIs<SessionEvent.SpeechEnded>(c.doneTalking(200).single())
+        assertEquals(VaState.CONTINUATION, c.state)
+        assertTrue(c.onAudio(400, speech = true).isEmpty())          // the last word's tail: still done
+        assertIs<SessionEvent.SpeechResumed>(c.onAudio(1_000, speech = true).single())   // a follow-up
+        assertTrue(controller().doneTalking(0).isEmpty())            // nobody talking: nothing
+    }
 }

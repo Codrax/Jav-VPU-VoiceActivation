@@ -102,3 +102,5 @@ was really addressed to Jav, and whether the speaker is the owner, is the VPU's 
 - `android-host/` (Android library): the engine holder and platform pieces, used by app-android and by the Javy app (`../Jav-Javy`). Group id `jav.va`.
 - `disabledWakeWords`: trained wake words the owner switched off (Javy's Customize page).
 - `VoiceActivationEngine.audioTap` (Javy's voice notes): every 80 ms frame, a copy, on the audio thread. The mic stays this engine's alone.
+- "Done talking" (owner: a tap on Javy's orbs): `Engine.doneTalking()` → `SessionController.doneTalking`: ACTIVE → CONTINUATION
+  now (a speech_end event, the follow-up window as usual); speech in the next 700 ms doesn't resume (the last word's tail).

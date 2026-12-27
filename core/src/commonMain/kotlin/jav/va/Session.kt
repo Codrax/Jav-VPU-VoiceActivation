@@ -47,6 +47,8 @@ class SessionController(var config: VaConfig, private val newId: () -> String = 
     /** Set by the brain via the control API; 0 = not extended. */
     var extendedUntil = 0L; private set
     var continuationDeadline = 0L; private set
+    /** After a "done talking" tap: speech before this doesn't reopen the utterance (the tail of the last word). */
+    private var holdUntil = 0L
 
     fun wake(now: Long, source: WakeSource, keyword: String? = null, score: Float? = null): List<SessionEvent> {
         val rewake = state != VaState.LISTENING
@@ -77,6 +79,7 @@ class SessionController(var config: VaConfig, private val newId: () -> String = 
                 else -> emptyList()
             }
             VaState.CONTINUATION -> when {
+                speech && now < holdUntil -> emptyList()
                 speech -> {
                     lastSpeechAt = now
                     state = VaState.ACTIVE
@@ -97,6 +100,20 @@ class SessionController(var config: VaConfig, private val newId: () -> String = 
         return listOf(SessionEvent.Extended(id, now, extendedUntil))
     }
 
+    /**
+     * The owner tapped "done talking" (Javy's orbs): what was said so far is the utterance now, without waiting for the
+     * silence; the session stays open for a follow-up as after any pause. No-op unless someone is talking.
+     */
+    fun doneTalking(now: Long): List<SessionEvent> {
+        val id = sessionId ?: return emptyList()
+        if (state != VaState.ACTIVE) return emptyList()
+        state = VaState.CONTINUATION
+        lastSpeechAt = now
+        holdUntil = now + DONE_HOLD_MS
+        continuationDeadline = maxOf(now + config.continuationWindowMs, extendedUntil)
+        return listOf(SessionEvent.SpeechEnded(id, now, continuationDeadline))
+    }
+
     fun end(now: Long, reason: SleepReason): List<SessionEvent> =
         if (sessionId == null) emptyList() else close(now, reason)
 
@@ -109,4 +126,6 @@ class SessionController(var config: VaConfig, private val newId: () -> String = 
         continuationDeadline = 0
         return listOf(SessionEvent.Slept(id, now, reason))
     }
+
+    companion object { const val DONE_HOLD_MS = 700L }
 }
