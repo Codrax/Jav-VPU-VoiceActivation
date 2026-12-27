@@ -101,3 +101,4 @@ was really addressed to Jav, and whether the speaker is the owner, is the VPU's 
 - Config on desktop: `va-config.json` (gitignored); the debug UI's Apply writes it. Android: SharedPreferences.
 - `android-host/` (Android library): the engine holder and platform pieces, used by app-android and by the Javy app (`../Jav-Javy`). Group id `jav.va`.
 - `disabledWakeWords`: trained wake words the owner switched off (Javy's Customize page).
+- `VoiceActivationEngine.audioTap` (Javy's voice notes): every 80 ms frame, a copy, on the audio thread. The mic stays this engine's alone.

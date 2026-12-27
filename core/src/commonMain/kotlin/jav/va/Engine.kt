@@ -193,6 +193,12 @@ class VoiceActivationEngine(
         }
     }
 
+    /**
+     * Every 80 ms frame (16 kHz mono PCM, a copy) while the mic runs: voice notes (Javy) record from here, so the mic stays
+     * this engine's alone and the wake word still works while recording ("stop recording"). Called on the audio thread: keep it quick.
+     */
+    @Volatile var audioTap: ((ShortArray) -> Unit)? = null
+
     /** The last [ms] of audio (capped by the buffer size), as 16 kHz mono PCM. */
     suspend fun recentAudio(ms: Long): ShortArray {
         val samples = (ms.coerceAtLeast(0) * SAMPLE_RATE / 1000).toInt()
@@ -228,6 +234,7 @@ class VoiceActivationEngine(
     private suspend fun processFrame(frame: ShortArray) {
         val mark = TimeSource.Monotonic.markNow()
         audioLock.withLock { recent.write(frame) }
+        audioTap?.let { tap -> runCatching { tap(frame.copyOf()) } }
 
         val level = AudioMath.dbfs(frame)
         val vadProb = vad.process(frame)
