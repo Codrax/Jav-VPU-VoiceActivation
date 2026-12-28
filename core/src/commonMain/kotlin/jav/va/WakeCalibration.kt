@@ -15,15 +15,24 @@ object WakeCalibration {
 
     data class Result(val threshold: Float, val heard: Int, val total: Int, val wouldWake: Int, val wouldWakeBefore: Int)
 
+    /** Below the lowest try: everyday use (music, distance, a tired voice) scores a bit lower than the training. */
+    const val MARGIN = 0.07f
+
+    /** A try far under the others (less than half their middle): worth saying again, not a line to set by. */
+    fun weak(peak: Float, earlier: List<Float>): Boolean {
+        if (peak < HEARD) return true
+        val h = earlier.filter { it >= HEARD }.sorted()
+        return h.size >= 3 && peak < h[h.size / 2] * 0.5f
+    }
+
     /**
-     * The threshold that catches about 9 in 10 of the owner's tries: the second-lowest heard peak (of 10) less a margin of 0.05,
-     * between [FLOOR] and [CAP]. Null when fewer than 5 tries were heard (nothing to go by).
+     * The threshold that catches every try (owner: "training still leaves a few failures, make it better"; it used to take the
+     * second-lowest): the lowest heard peak less [MARGIN], between [FLOOR] and [CAP]. Null when fewer than 5 tries were heard.
      */
     fun result(peaks: List<Float>, before: Float): Result? {
         val heard = peaks.filter { it >= HEARD }.sorted()
         if (heard.size < 5) return null
-        val pick = heard[(heard.size / 10).coerceAtMost(heard.size - 1).coerceAtLeast(if (heard.size >= 8) 1 else 0)]
-        val thr = (kotlin.math.round((pick - 0.05f) * 100) / 100f).coerceIn(FLOOR, CAP)
+        val thr = (kotlin.math.round((heard.first() - MARGIN) * 100) / 100f).coerceIn(FLOOR, CAP)
         return Result(thr, heard.size, peaks.size, peaks.count { it >= thr }, peaks.count { it >= before })
     }
 }
