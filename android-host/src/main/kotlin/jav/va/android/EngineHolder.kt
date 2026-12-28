@@ -42,9 +42,11 @@ object EngineHolder {
             list = { dir -> assets.list(dir)?.toList() ?: emptyList() },
             log = { warnings += it },
         )
+        var current: VoiceActivationEngine? = null
+        val mic = AndroidMicSource(app) { current?.config?.value?.mic ?: config.mic }
         val e = VoiceActivationEngine(
             initialConfig = config,
-            audio = AndroidMicSource(),
+            audio = mic,
             wake = loader.wakeWordDetector(),
             vad = loader.vad(),
             audioDispatcher = Dispatchers.IO,
@@ -60,6 +62,9 @@ object EngineHolder {
                 }
             }
         }
+        current = e
+        // The microphone setting changed: picked again at once.
+        scope.launch { var last = config.mic; e.config.collect { if (it.mic != last) { last = it.mic; mic.route(); e.log(LogLevel.INFO, "microphone: ${mic.using}") } } }
         warnings.forEach { e.log(LogLevel.WARN, it) }
         e.start()
         _engine.value = e

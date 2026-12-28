@@ -37,6 +37,11 @@ data class VaConfig(
     /** Largest single extension the brain can ask for (through the VPU). */
     val maxExtendMs: Long = 10 * 60_000,
 
+    /** Which microphone (Android): "auto" = a wired / USB headset's when one is plugged in, else the phone's; "headset" =
+     *  Bluetooth earbuds too (owner: "work with headphones/earbuds microphone?"; the earbuds switch to their call mode while Jav
+     *  listens, so music on them sounds worse); "phone" = always the phone's own. */
+    val mic: String = "auto",
+
     /** How much recent audio is kept in memory for the VPU to ask for (pre-roll before the wake word). */
     val recentAudioSeconds: Int = 20,
 ) {
