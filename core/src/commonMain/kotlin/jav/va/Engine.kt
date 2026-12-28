@@ -119,6 +119,8 @@ class VoiceActivationEngine(
         if (isRunning) return
         vpu.start(scope)
         log(LogLevel.INFO, "Starting: audio=${audio.name}, wake=${wake.description}, vad=${vad.description}")
+        _config.value.let { c -> log(LogLevel.INFO, "wake thresholds: " + wake.labels
+            .joinToString { "$it ${if (c.wakeWordOn(it)) c.thresholdFor(it).fmt(2) else "off"}" }) }
         loopJob = scope.launch(audioDispatcher) { runLoop() }
     }
 
@@ -233,6 +235,22 @@ class VoiceActivationEngine(
         }
     }
 
+    // Near misses (owner: "I said jay like 10 times and it heard me twice"): a score that rose past 0.25 and fell back without a
+    // wake is logged with its peak and the threshold, so the thresholds can be set from what was really heard.
+    private val peaks = HashMap<String, Float>()
+    private fun nearMisses(scores: Map<String, Float>, cfg: VaConfig, now: Long) {
+        for ((label, v) in scores) {
+            if (!cfg.wakeWordOn(label)) continue
+            val p = peaks[label] ?: 0f
+            if (v > p) { peaks[label] = v; continue }
+            if (v < 0.1f && p > 0f) {
+                peaks[label] = 0f
+                val thr = cfg.thresholdFor(label)
+                if (p >= 0.25f && p < thr && now - lastWakeAt > 2_000) log(LogLevel.INFO, "near miss: \"$label\" peaked at ${p.fmt(2)} (needs ${thr.fmt(2)})")
+            }
+        }
+    }
+
     private suspend fun processFrame(frame: ShortArray) {
         val mark = TimeSource.Monotonic.markNow()
         audioLock.withLock { recent.write(frame) }
@@ -262,6 +280,7 @@ class VoiceActivationEngine(
         vadHist.push(vadProb)
         stateHist.push(session.state.ordinal.toFloat())
         for ((label, h) in wakeHist) h.push(scores[label] ?: 0f)
+        nearMisses(scores, cfg, now)
 
         val frameMs = mark.elapsedNow().inWholeMicroseconds / 1000f
         _snapshot.update { s ->
