@@ -109,3 +109,7 @@ was really addressed to Jav, and whether the speaker is the owner, is the VPU's 
   mic when plugged in, `AudioRecord.setPreferredDevice`) | "headset" (Bluetooth earbuds too: `setCommunicationDevice` SCO / LE,
   Android 12+; they stay in call mode while listening, so their music is worse) | "phone". `AndroidMicSource.route()` runs again
   on device changes (AudioDeviceCallback) and when the setting changes (EngineHolder). Javy: Settings → Voice → Microphone.
+- **Trained thresholds** (owner: "I said jay like 10 times and it heard me twice"): `VaConfig.trainedThresholds` (Javy's wake word
+  training) win over `wakeThresholds` / TRAINED_THRESHOLDS / `wakeThreshold`. `WakeCalibration.result(peaks, before)`: the
+  second-lowest heard peak (≥ 0.1) of 10 less 0.05, between 0.3 and 0.8; fewer than 5 heard = no result. The engine logs
+  "wake thresholds: …" at start and near misses (a peak ≥ 0.25 under the threshold, no wake within 2 s).

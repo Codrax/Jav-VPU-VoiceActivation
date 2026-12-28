@@ -19,6 +19,9 @@ data class VaConfig(
     val wakeThreshold: Float = 0.5f,
     /** Per-model overrides, keyed by wake model label (file name without .onnx). See training/out/report.json. */
     val wakeThresholds: Map<String, Float> = mapOf("jav" to 0.7f),
+    /** Thresholds the owner's own voice set (Javy's wake word training: say it 10 times). They win over everything else, the
+     *  sensitivity slider included. */
+    val trainedThresholds: Map<String, Float> = emptyMap(),
     /** Wake words that are switched off (model labels, e.g. "jav"). Empty = every trained wake word listens. */
     val disabledWakeWords: Set<String> = emptySet(),
     /** Opt-in wake words ([OPT_IN_WAKE_WORDS]) the owner switched on. */
@@ -50,7 +53,7 @@ data class VaConfig(
     fun withWakeWord(label: String, on: Boolean) = if (on) copy(disabledWakeWords = disabledWakeWords - label, enabledWakeWords = enabledWakeWords + label)
         else copy(disabledWakeWords = disabledWakeWords + label, enabledWakeWords = enabledWakeWords - label)
 
-    fun thresholdFor(label: String): Float = wakeThresholds[label] ?: TRAINED_THRESHOLDS[label] ?: wakeThreshold
+    fun thresholdFor(label: String): Float = trainedThresholds[label] ?: wakeThresholds[label] ?: TRAINED_THRESHOLDS[label] ?: wakeThreshold
 }
 
 /** Configs saved with the old 60 s continuation default get the new 20 s one; a value the owner chose stays. */
